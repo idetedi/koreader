@@ -195,6 +195,9 @@ if [ -e "/etc/init.d/z-nickel-hardware-status" ] || [ -e "/etc/init.d/display-in
     if [ -e "/etc/init.d/z-nickel-hardware-status" ]; then
         /etc/init.d/z-nickel-hardware-status
     fi
+    # FW 6.0: drop any stale udev FIFO/lock, in case a udev script got stuck writing to it while nickel was down.
+    # Nickel recreates the FIFO, and rc.local's udev-sync.sh replays the events backlogged in the meantime.
+    rm -f /run/kobo/udev/fifo /run/kobo/udev/lock
     sync
     /etc/rc.local
 else
