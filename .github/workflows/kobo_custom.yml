@@ -1,0 +1,57 @@
+# Builds only the Kobo package of the custom branch, and keeps it as a downloadable artifact.
+
+name: Kobo (custom)
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches:
+      - custom
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kobo:
+    name: Kobo
+    runs-on: ubuntu-latest
+    container:
+      # Same image as upstream's CI (see .ci/build_jobs.yml).
+      image: koreader/kokobo:6.0.0-22.04
+      options: --user root
+    defaults:
+      run:
+        shell: bash --noprofile --norc -eo pipefail {0}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          show-progress: false
+
+      - name: Fetch upstream tags
+        # Forks don't carry the release tags, which `git describe` needs to name the package.
+        run: |
+          git config --global --add safe.directory "${GITHUB_WORKSPACE}"
+          git fetch --tags https://github.com/koreader/koreader.git
+          git describe --tags
+
+      - name: Checkout submodules
+        run: git submodule update --depth 1 --init --jobs 4 --recursive
+
+      - name: Build
+        env:
+          PARALLEL_JOBS: 4
+        run: ./kodev release kobo
+
+      - name: Upload package
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: koreader-kobo
+          path: koreader-kobo-*.zip
+          if-no-files-found: error
+          compression-level: 0
