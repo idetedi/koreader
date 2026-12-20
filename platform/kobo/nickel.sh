@@ -175,6 +175,10 @@ if [ -e "/etc/init.d/z-nickel-hardware-status" ] || [ -e "/etc/init.d/display-in
         killall -q multilog
         wait_for_exit multilog
     fi
+    # rc.local also launches a new session bus every time, and nothing ever stops the previous one:
+    # without this, one more dbus-daemon is left behind each time we go back to nickel.
+    # NOTE: Its only clients were nickel's own processes, which are all gone by now. The system bus is left alone.
+    pkill -f "dbus-daemon --session"
     # v5 only (removed in v6)
     if [ -e "/etc/init.d/z-nickel-hardware-status" ]; then
         /etc/init.d/z-nickel-hardware-status
