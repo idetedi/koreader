@@ -43,6 +43,9 @@ jobs:
       - name: Checkout submodules
         run: git submodule update --depth 1 --init --jobs 4 --recursive
 
+      - name: Apply custom patches
+        run: ./patches/apply.sh
+
       - name: Build
         env:
           PARALLEL_JOBS: 4
